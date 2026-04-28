@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Setup &mdash; FicSave{% endblock %}
+
+{% block content %}
+<h1>Setup</h1>
+
+<div class="card">
+  <h2 style="font-size:1rem; color:var(--text); margin-bottom:0.75rem;">Anthropic API Key</h2>
+  <div class="setup-note">
+    You need an Anthropic API key to use FicSave. Get one free at
+    <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>.
+    Your key is stored in <code>config.json</code> on your computer and is never sent
+    anywhere except directly to Anthropic's API.
+  </div>
+
+  <form method="post" action="/setup/api" style="margin-top:1.25rem;">
+    <div class="form-group">
+      <label class="form-label" for="api_key">Anthropic API Key</label>
+      <input type="password" id="api_key" name="api_key"
+             placeholder="sk-ant-..."
+             {% if has_key %}value="existing-key-hidden"{% endif %}
+             required>
+    </div>
+    <button type="submit" class="btn btn-primary">
+      {% if has_key %}Update Key{% else %}Save Key{% endif %}
+    </button>
+    {% if has_key %}
+    <span style="margin-left:0.75rem; color:var(--success); font-size:0.9rem;">&#10003; Saved</span>
+    {% endif %}
+  </form>
+</div>
+
+<div class="card">
+  <h2 style="font-size:1rem; color:var(--text); margin-bottom:0.75rem;">AO3 Account</h2>
+  <div class="setup-note">
+    Optional but recommended. Without this, fics marked &ldquo;Registered users only&rdquo; on AO3
+    won&rsquo;t appear in search results and will end up in your review queue.
+    Your credentials are stored in <code>config.json</code> on your computer and are only
+    ever sent directly to archiveofourown.org to log in on your behalf.
+  </div>
+
+  <form method="post" action="/setup/ao3" style="margin-top:1.25rem;">
+    <div class="form-group">
+      <label class="form-label" for="ao3_username">AO3 Username</label>
+      <input type="text" id="ao3_username" name="ao3_username"
+             placeholder="your_ao3_username"
+             value="{{ ao3_username }}">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="ao3_password">AO3 Password</label>
+      <input type="password" id="ao3_password" name="ao3_password"
+             placeholder="••••••••"
+             {% if has_ao3 %}value="existing-password-hidden"{% endif %}>
+    </div>
+    <button type="submit" class="btn btn-primary">
+      {% if has_ao3 %}Update AO3 Credentials{% else %}Save AO3 Credentials{% endif %}
+    </button>
+    {% if has_ao3 %}
+    <span style="margin-left:0.75rem; color:var(--success); font-size:0.9rem;">&#10003; Saved</span>
+    {% endif %}
+  </form>
+  {% if has_ao3 %}
+  <div style="margin-top:1rem;">
+    <button class="btn btn-secondary" onclick="testAO3()">Test AO3 Connection</button>
+    <span id="ao3TestResult" style="margin-left:0.75rem; font-size:0.9rem;"></span>
+  </div>
+  <script>
+  async function testAO3() {
+    const el = document.getElementById('ao3TestResult');
+    el.style.color = 'var(--text-muted)';
+    el.textContent = 'Testing…';
+    const resp = await fetch('/setup/ao3/test', { method: 'POST' });
+    const data = await resp.json();
+    if (data.ok) {
+      el.style.color = 'var(--success)';
+      el.textContent = '✓ Login successful!';
+    } else {
+      el.style.color = 'var(--danger, #e55)';
+      el.textContent = '✗ ' + data.error;
+    }
+  }
+  </script>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2 style="font-size:1rem; color:var(--text); margin-bottom:0.75rem;">Google Sheets</h2>
+  <div class="setup-note">
+    Paste your Apps Script web app URL to push fics directly to your Google Sheet.
+  </div>
+
+  <form method="post" action="/setup/sheets" style="margin-top:1.25rem;">
+    <div class="form-group">
+      <label class="form-label" for="script_url">Apps Script Web App URL</label>
+      <input type="text" id="script_url" name="script_url"
+             placeholder="https://script.google.com/macros/s/..."
+             value="{{ sheets_url }}">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="tab_name">Tab name</label>
+      <input type="text" id="tab_name" name="tab_name"
+             value="{{ sheets_tab }}" placeholder="Sheet1">
+    </div>
+    <button type="submit" class="btn btn-primary">
+      {% if has_sheets %}Update{% else %}Save{% endif %}
+    </button>
+    {% if has_sheets %}
+    <span style="margin-left:0.75rem; color:var(--success); font-size:0.9rem;">&#10003; Configured</span>
+    {% endif %}
+  </form>
+
+  {% if has_sheets %}
+  <div style="margin-top:0.75rem;">
+    <button class="btn btn-secondary" onclick="testSheets()">Test Connection</button>
+    <span id="sheetsTestResult" style="margin-left:0.75rem; font-size:0.9rem;"></span>
+  </div>
+  <script>
+  async function testSheets() {
+    const el = document.getElementById('sheetsTestResult');
+    el.style.color = 'var(--text-muted)';
+    el.textContent = 'Testing\u2026';
+    const resp = await fetch('/setup/sheets/test', { method: 'POST' });
+    const data = await resp.json();
+    if (data.ok) {
+      el.style.color = 'var(--success)';
+      el.textContent = '\u2713 ' + data.message;
+    } else {
+      el.style.color = 'var(--danger, #e55)';
+      el.textContent = '\u2717 ' + data.error;
+    }
+  }
+  </script>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2 style="font-size:1rem; color:var(--text); margin-bottom:0.75rem;">Faves App</h2>
+  <div class="setup-note">
+    Connect your <strong>Faves</strong> account to import saved TikTok folders directly into FicSave.
+    Your JWT token expires after a few months — come back here to refresh it if importing stops working.
+  </div>
+  <details style="margin-top:0.85rem;">
+    <summary style="cursor:pointer; color:var(--text-muted); font-size:0.85rem;">How to get these values</summary>
+    <ol style="color:var(--text-muted); font-size:0.85rem; margin:0.5rem 0 0 1.2rem; line-height:1.7;">
+      <li>Open Faves in your browser and log in</li>
+      <li>Press <strong>F12</strong> &rarr; Console tab</li>
+      <li>Type <code>allow pasting</code> and press Enter</li>
+      <li>Paste <code>JSON.stringify(localStorage)</code> and press Enter</li>
+      <li>Copy the <code>jwt</code> value into the JWT field below</li>
+      <li>Copy the <code>installUUID</code> value into the Install UUID field below</li>
+    </ol>
+  </details>
+
+  <form method="post" action="/setup/faves" style="margin-top:1.25rem;">
+    <div class="form-group">
+      <label class="form-label" for="faves_jwt">Faves JWT Token</label>
+      <input type="password" id="faves_jwt" name="faves_jwt"
+             placeholder="eyJhbGci..."
+             {% if has_faves %}value="existing-jwt-hidden"{% endif %}>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="faves_install_uuid">Install UUID</label>
+      <input type="text" id="faves_install_uuid" name="faves_install_uuid"
+             placeholder="wa.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+             {% if has_faves %}value="existing-uuid-hidden"{% endif %}>
+    </div>
+    <button type="submit" class="btn btn-primary">
+      {% if has_faves %}Update Faves Credentials{% else %}Save Faves Credentials{% endif %}
+    </button>
+    {% if has_faves %}
+    <span style="margin-left:0.75rem; color:var(--success); font-size:0.9rem;">&#10003; Saved</span>
+    {% endif %}
+  </form>
+</div>
+
+<div class="card">
+  <h2 style="font-size:1rem; color:var(--text); margin-bottom:0.5rem;">About API costs</h2>
+  <p style="color:var(--text-muted); font-size:0.9rem;">
+    Each video costs roughly $0.01&ndash;$0.05 to process depending on how many frames
+    Claude analyzes. You pay Anthropic directly &mdash; FicSave is free and has no servers.
+  </p>
+</div>
+
+{% if has_key and has_ao3 %}
+<p style="color:var(--success);">
+  &#10003; All set! <a href="/process">Go process some videos &rarr;</a>
+</p>
+{% endif %}
+
+{% endblock %}

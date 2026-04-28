@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Process Videos &mdash; FicSave{% endblock %}
+
+{% block content %}
+<h1>Process Videos</h1>
+<h2>Paste TikTok URLs to extract fanfic data</h2>
+
+<div class="card">
+  <div class="form-group">
+    <label class="form-label" for="urls">TikTok URLs &mdash; one per line</label>
+    <textarea id="urls"
+      placeholder="https://www.tiktok.com/@user/video/1234567890&#10;https://www.tiktok.com/@user/video/0987654321"></textarea>
+  </div>
+
+  <div style="display:flex; gap:1.5rem; align-items:center; flex-wrap:wrap; margin-bottom:0.85rem; padding:0.65rem 0.8rem; background:var(--bg); border-radius:6px; border:1px solid var(--border);">
+    <div style="display:flex; align-items:center; gap:0.5rem;">
+      <label class="form-label" style="margin:0; white-space:nowrap;" for="batchSize">Batch size</label>
+      <input type="number" id="batchSize" value="5" min="1" max="50" style="width:60px;" title="Videos to process before pausing">
+    </div>
+    <div style="display:flex; align-items:center; gap:0.5rem;">
+      <label class="form-label" style="margin:0; white-space:nowrap;" for="waitMinutes">Wait between batches</label>
+      <input type="number" id="waitMinutes" value="5" min="0" max="120" style="width:60px;" title="Minutes to wait between batches">
+      <span style="color:var(--text-muted); font-size:0.85rem;">min</span>
+    </div>
+    <span style="color:var(--text-muted); font-size:0.82rem; flex:1; min-width:160px;">
+      URLs already in your database are skipped automatically. Paste the same list to resume after a stop.
+    </span>
+  </div>
+
+  <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+    <button id="processBtn" class="btn btn-primary" onclick="startProcessing()">
+      Process Videos
+    </button>
+    <button id="pauseBtn" class="btn btn-secondary" onclick="pauseBatch()" style="display:none;">
+      Pause after this batch
+    </button>
+    <span id="urlCount" style="color:var(--text-muted); font-size:0.88rem;"></span>
+  </div>
+</div>
+
+<div class="card" id="favesCard">
+  <h2 style="font-size:1rem; color:var(--text); margin-bottom:0.4rem;">Import from Faves</h2>
+  <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:0.75rem;">
+    Load TikTok URLs from your saved Faves folders straight into the queue above.
+  </p>
+
+  <div id="favesNotConfigured" style="display:none;">
+    <p style="color:var(--text-muted); font-size:0.88rem;">
+      Faves credentials not saved yet. <a href="/setup">Go to Setup &rarr;</a>
+    </p>
+  </div>
+
+  <div id="favesConnect" style="display:none;">
+    <button class="btn btn-secondary" onclick="favesConnect()">Connect to Faves</button>
+    <span id="favesConnectStatus" style="margin-left:0.75rem; font-size:0.88rem; color:var(--text-muted);"></span>
+  </div>
+
+  <div id="favesFolders" style="display:none; margin-top:0.75rem;">
+    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.5rem;">
+      Select the folders to import:
+    </p>
+    <div id="favesFolderList" style="display:flex; flex-direction:column; gap:0.35rem; margin-bottom:0.85rem;"></div>
+    <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="favesImport()">Load URLs into Queue</button>
+      <span id="favesImportStatus" style="font-size:0.88rem; color:var(--text-muted);"></span>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="tiktokCard">
+  <h2 style="font-size:1rem; color:var(--text); margin-bottom:0.4rem;">Import from TikTok Collections</h2>
+  <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:0.75rem;">
+    Drag the button below to your browser's bookmarks bar. Then go to any TikTok collection page and click it &mdash;
+    it will scroll through the whole collection and send every video URL directly to FicSave.
+  </p>
+
+  <div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:1rem; margin-bottom:0.85rem;">
+    <p style="font-size:0.85rem; color:var(--text-muted); margin:0 0 0.6rem 0;"><strong>Step 1 &mdash;</strong> Drag this to your bookmarks bar:</p>
+    <a id="bookmarkletLink" href="#" style="display:inline-block; background:#7c3aed; color:#fff; padding:0.45rem 1rem; border-radius:6px; font-size:0.9rem; text-decoration:none; cursor:grab;">&#128218; FicSave Import</a>
+    <p style="font-size:0.82rem; color:var(--text-muted); margin:0.6rem 0 0 0;"><strong>Step 2 &mdash;</strong> Open TikTok, go to a collection, click the bookmark.</p>
+    <p style="font-size:0.82rem; color:var(--text-muted); margin:0.3rem 0 0 0;"><strong>Step 3 &mdash;</strong> Come back here and click <em>Load into Queue</em> below.</p>
+  </div>
+
+  <div id="tiktokPendingBar" style="display:none; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+    <span id="tiktokPendingCount" style="font-size:0.88rem; color:var(--text-muted);"></span>
+    <button class="btn btn-primary" onclick="tiktokLoadQueue()">Load into Queue</button>
+    <button class="btn btn-secondary" onclick="tiktokClearImports()">Clear</button>
+  </div>
+  <p id="tiktokNoPending" style="font-size:0.85rem; color:var(--text-muted); margin:0;">No pending imports yet. Use the bookmark above on a TikTok collection page.</p>
+</div>
+
+<div class="card">
+  <h2 style="font-size:1rem; color:var(--text); margin-bottom:0.4rem;">Pull Comments</h2>
+  <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:0.75rem;">
+    For videos where the creator asked viewers to share their favorite fics in the comments.
+    FicSave will read the comments and extract every fic mentioned.
+  </p>
+  <div class="form-group">
+    <label class="form-label" for="commentUrls">URLs to pull comments from &mdash; one per line</label>
+    <textarea id="commentUrls"
+      placeholder="https://www.tiktok.com/@user/video/1234567890"
+      style="min-height:80px;"></textarea>
+  </div>
+  <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+    <button id="commentBtn" class="btn btn-secondary" onclick="startProcessing()">
+      Process + Pull Comments
+    </button>
+    <span id="commentUrlCount" style="color:var(--text-muted); font-size:0.88rem;"></span>
+  </div>
+</div>
+
+<div id="progressCard" class="card" style="display:none;">
+  <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:0.75rem;">
+    <h2 style="font-size:1rem; color:var(--text); margin:0;">Progress</h2>
+    <span id="progressBadge" style="font-size:0.85rem; color:var(--text-muted);"></span>
+    <span id="batchBadge" style="font-size:0.82rem; color:var(--text-muted);"></span>
+  </div>
+  <div id="log" class="log"></div>
+  <div id="doneActions" style="display:none; margin-top:1rem; display:flex; gap:0.75rem; flex-wrap:wrap;">
+    <a href="/results" class="btn btn-primary">View Results &rarr;</a>
+    <a href="/review" class="btn btn-secondary">View Review Queue</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Results &mdash; FicSave{% endblock %}
+
+{% block content %}
+<h1>Results</h1>
+
+<div class="toolbar">
+  <a href="/export/csv" class="btn btn-secondary">&#8659; Export CSV</a>
+  <button class="btn btn-primary" onclick="pushToSheets(this)">&#8679; Push to Sheets</button>
+  <button class="btn btn-danger" onclick="deleteSelected(this)">Delete Selected</button>
+  <button class="btn btn-danger" onclick="clearAll()">Clear All</button>
+  <input type="text" id="filterInput" placeholder="Filter by any field..." oninput="filterTable()"
+         style="max-width:260px;">
+  <span id="statusBar" class="status-bar"></span>
+</div>
+
+<p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:0.75rem;">
+  Click any <strong>Title</strong>, <strong>Author</strong>, <strong>Fandom</strong>, or <strong>Ship</strong>
+  cell to edit it inline.
+</p>
+
+<div class="table-wrap">
+  <table id="resultsTable">
+    <thead>
+      <tr>
+        <th style="width:2rem;"><input type="checkbox" id="selectAll" title="Select all" onchange="toggleSelectAll(this)"></th>
+        <th onclick="sortTable(0)">AO3 URL &#8597;</th>
+        <th onclick="sortTable(1)">Title &#8597;</th>
+        <th onclick="sortTable(2)">Author &#8597;</th>
+        <th onclick="sortTable(3)">Fandom &#8597;</th>
+        <th onclick="sortTable(4)">Ship &#8597;</th>
+        <th onclick="sortTable(5)">Podfic &#8597;</th>
+        <th onclick="sortTable(6)">Match &#8597;</th>
+        <th onclick="sortTable(7)">Date &#8597;</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="resultsBody">
+      <tr><td colspan="10" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading...</td></tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script>loadResults();</script>
+{% endblock %}

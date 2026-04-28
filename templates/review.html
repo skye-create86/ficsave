@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Manual Review &mdash; FicSave{% endblock %}
+
+{% block content %}
+<h1>Manual Review</h1>
+<h2>Videos where extraction failed or needs a manual lookup</h2>
+
+<p style="color:var(--text-muted); font-size:0.88rem; margin-bottom:1rem;">
+  For each entry: watch the TikTok, search AO3, paste the correct URL, then click
+  <strong>Fetch &amp; Resolve</strong> to pull full metadata and move it to your results.
+  Or click <strong>Mark OK</strong> to move it as-is, or <strong>Delete</strong> to remove it.
+</p>
+
+<div class="table-wrap">
+  <table id="reviewTable">
+    <thead>
+      <tr>
+        <th>TikTok</th>
+        <th>What Claude Found</th>
+        <th>AO3 URL</th>
+        <th>Date</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="reviewBody">
+      <tr><td colspan="5" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading...</td></tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script>loadReview();</script>
+{% endblock %}
